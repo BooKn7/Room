@@ -1,13 +1,21 @@
 (() => {
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const vp=$('#viewport'), room=$('#room'), modal=$('#panel'), music=$('#music');
-const reduce=matchMedia('(prefers-reduced-motion: reduce)'), touch=matchMedia('(hover:none)');
+const vp=$('#viewport'), room=$('#room'), modal=$('#panel');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const icon=(q,key)=>paintIcon($(q+' i'),key);
-const labels={music:['vinyl','レコード棚'],study:['book','研究ノート'],game:['pad','作品'],about:['face','自己紹介']};
-let context, sound=false, lastTimer, current='', index=0, hovering=false, lastControl=null;
-mountDachshundPortrait($('.post-dog'));
-const floor=$('#dog-lane'), dog=mountDachshund(floor);
+const labels={music:['vinyl','レコード箱'],study:['book','研究ノート'],game:['pad','作品'],about:['face','自己紹介']};
+let context, sound=false, lastTimer, current='', lastControl=null;
+const styles=['book','chibi','bean'];let style='book';
+try{const saved=localStorage.getItem('room-pup');if(styles.includes(saved))style=saved}catch{}
+mountDachshundPortrait($('.post-dog'),style);
+const floor=$('#dog-lane'), dog=mountDachshund(floor,style);
+$('.postcard').onclick=()=>{
+ style=styles[(styles.indexOf(style)+1)%styles.length];
+ dog.setStyle(style);mountDachshundPortrait($('.post-dog'),style);
+ try{localStorage.setItem('room-pup',style)}catch{}
+ tone(659,.14,.026);tone(880,.13,.016,.08);
+};
 function center(){
   vp.scrollLeft=(room.clientWidth-vp.clientWidth)/2;
 }
@@ -99,10 +107,24 @@ function glints(time){
   if(a>.94&&s<1.6)spark(x,y,2,'#fff');
  }
  for(const [x,y,v,s] of dust){ctx.globalAlpha=.35+.3*Math.sin(t*v+s);ctx.fillStyle='#ffffbc';ctx.fillRect(Math.floor(x+Math.sin(t*v*.55+s)*12),Math.floor((y-t*v*3%420+420)%420+24),v>1?2:1,1)}
- for(const [x,y,d] of [[109,224,1],[177,233,4],[423,256,2.5],[359,261,6.5],[741,187,5.4],[787,265,2.9],[496,60,.6],[516,235,3.1]]){
+ for(const [x,y,d] of [[109,224,1],[177,233,4],[423,256,2.5],[359,261,6.5],[741,187,5.4],[787,265,2.9],[516,235,3.1]]){
   const k=Math.sin((t+d)*1.6);if(k>.68){ctx.globalAlpha=(k-.68)*3.1;spark(x,y,Math.round(4*ctx.globalAlpha),'#ffffb8')}
  }
  ctx.globalAlpha=1;
+ // Reflected window light drifts across the wood with the curtain hem.
+ const shift=room.curtainShift||0;
+ if(shift>.02){
+  ctx.save();
+  ctx.globalAlpha=Math.max(.012,shift*.125);
+  ctx.fillStyle=['#fff6b9','#ffca71','#879ddd'][Number(room.dataset.phase)||0];
+  for(let j=0;j<53;j++){
+   const x=Math.floor(301-j*1.3-shift*17+Math.sin(.13*j+t)*2);
+   ctx.fillRect(x,370+j,Math.round(5+shift*13),1);
+   ctx.fillRect(x+27,370+j,4,1)
+  }
+  for(let j=0;j<25;j++){const x=Math.floor(357-.84*j-shift*6);ctx.fillRect(x,253+j,12,1);ctx.fillRect(x+25,253+j,5,1)}
+  ctx.restore();
+ }
  const across=(t%24)*19-45;
  for(const [dx,dy] of [[0,0],[-16,-9],[-28,5]]){
   const x=across+dx;
@@ -119,183 +141,10 @@ requestAnimationFrame(glints);
 reduce.addEventListener('change',()=>ctx.clearRect(0,0,836,470));
 
 
-// The square printed jacket occupies the centre of the official 16:9 release artwork.
-const coverNodes=tracks.map(()=>[]),prints=[];
-function addPrint(n,el){
- const c=document.createElement('canvas');c.width=c.height=120;c.className='pixel-cover';el.append(c);
- coverNodes[n].push(c);return c;
-}
-function drawPrint(n,el){
- const image=prints[n];if(!image)return;
- const g=el.getContext('2d'),w=image.naturalWidth,h=image.naturalHeight,edge=Math.round(w*9/16);
- g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
- g.drawImage(image,(w-edge)/2,(h-edge)/2,edge,edge,0,0,el.width,el.height);
-}
-const rack=$('#singles'),spot=$('.spot.music'),glimpse=$('#glimpse'),screen=$('#screen'),playBtn=$('#play');
-const miniDisc=addPrint(0,glimpse.querySelector('.vinyl').appendChild(document.createElement('b')));
-let video=null,session=0,loading=false,ytRequested=false,playing=false,armed=false,hoverTimer,leaving,playTimer,swipedAt=0,ytTimer;
-const sleeves=tracks.map((track,i)=>{
- const btn=document.createElement('button');btn.type='button';btn.className='album';
- btn.innerHTML='<span class="vinyl"><b></b></span><span class="cover"></span>';
- addPrint(i,btn.querySelector('.cover'));addPrint(i,btn.querySelector('b'));
- btn.onclick=()=>{if(Date.now()-swipedAt<330)return;if(index===i)togglePreview();else select(i,true)};
- btn.onpointerenter=e=>{
-  if(e.pointerType!=='mouse'||i!==index||armed||playing||current!=='music')return;
-  clearTimeout(playTimer);playTimer=setTimeout(()=>{if(!armed&&index===i&&current==='music')startPreview()},580);
- };
- btn.onpointerleave=()=>clearTimeout(playTimer);
- $('#sleeves').append(btn);
- const thumb=document.createElement('button');thumb.title=track.artist+'「'+track.title+'」';thumb.setAttribute('aria-label',thumb.title);
- addPrint(i,thumb);thumb.onclick=()=>select(i,true);rack.append(thumb);
- return btn
-});
-function fetchJackets(){
- tracks.forEach((track,n)=>{
-  const img=new Image();img.referrerPolicy='strict-origin-when-cross-origin';
-  const show=()=>{prints[n]=img;coverNodes[n].forEach(c=>drawPrint(n,c));if(n===index)syncPeek()};
-  img.onload=show;
-  img.onerror=()=>{coverNodes[n].forEach(c=>{const g=c.getContext('2d');g.fillStyle=['#1d3d57','#b67b3a','#635a81','#285072','#75473f'][n];g.fillRect(0,0,c.width,c.height);g.fillStyle='#ffedc6';g.font='bold 12px Dot';g.fillText(track.artist,5,49,86)})};
-  img.src='https://i.ytimg.com/vi/'+track.cover+'/hqdefault.jpg';
- });
-}
-function syncPeek(){
- $('#peek-name').textContent=tracks[index].title;$('#peek-artist').textContent=tracks[index].artist;
- drawPrint(index,$('#sleeve-pic'));drawPrint(index,miniDisc);
-}
-function selectionState(){
- const t=tracks[index];
- music.classList.toggle('playing',playing);
- const label=loading?'読込中…':playing?'一時停止':armed?'再生':'30秒聴く';
- icon('#play',playing?'pause':'play');$('#play span').textContent=label;playBtn.setAttribute('aria-label',label);
- sleeves[index].setAttribute('aria-label',t.title+'・'+label);
-}
-function stop(){
- session++;clearTimeout(playTimer);clearTimeout(ytTimer);
- if(video){try{video.destroy()}catch{} video=null}
- screen.hidden=true;screen.classList.remove('sample');$('#broadcast').replaceChildren();music.classList.remove('listening');
- armed=false;playing=false;loading=false;setIssue('');selectionState();
-}
-function setIssue(message){$('#error').textContent=message;$('#error').hidden=!message}
-// Keep the time link in place if the official player only offers a fixed preview.
-let previewAPI;
-function samplePlayer(t){
- stop();const n=session;
- const fallback=()=>{if(n===session)startPreview(t.intro?'intro':'alternate')};
- armed=true;loading=true;selectionState();
- music.classList.add('listening');screen.classList.add('sample');screen.dataset.source='試聴版　約30秒';screen.hidden=false;
- const node=document.createElement('div');$('#broadcast').replaceChildren(node);
- if(!previewAPI){
-  previewAPI=new Promise((resolve,reject)=>{
-   window.onSpotifyIframeApiReady=resolve;
-   const tag=document.createElement('script');tag.src='https://open.spotify.com/embed/iframe-api/v1';
-   tag.onerror=()=>{previewAPI=null;reject()};document.head.append(tag)
-  })
- }
- ytTimer=setTimeout(fallback,8000);
- previewAPI.then(api=>{
-  if(n!==session)return;
-  api.createController(node,{width:'100%',height:152,uri:'spotify:track:'+t.preview},c=>{
-   if(n!==session){c.destroy();return}
-   video={destroy:()=>c.destroy(),pauseVideo:()=>c.pause(),playVideo:()=>c.resume()};
-   let advanced=false;
-   c.addListener('ready',()=>{
-    if(n!==session)return;
-    clearTimeout(ytTimer);loading=false;selectionState();c.play();
-   });
-   c.addListener('playback_update',e=>{
-    if(n!==session)return;
-    const {position,duration,isPaused,isBuffering}=e.data;
-    if(position>0)advanced=true;
-    if(position>=30000||advanced&&isPaused&&(position===0||duration-position<350)){stop();return}
-    const next=!isPaused&&!isBuffering;
-    if(next!==playing){playing=next;loading=false;selectionState()}
-   });
-  })
- }).catch(fallback);
-}
-function startPreview(mode='preferred'){
- if(current!=='music')return;
- stop();const n=session;const t=tracks[index];
- if(location.protocol==='file:'){setIssue('試聴は公開ページでご利用ください。原曲のリンクからも聴けます。');return}
- const studio=mode==='preferred'&&t.studio;
- const clip=studio|| (mode==='intro'?{video:t.video,start:0,end:30,caption:'冒頭の30秒'}:t);
- screen.dataset.source=clip.caption;
- loading=true;
- const fail=()=>{
-  if(session!==n)return;
-  if(t.preview&&mode==='preferred'){samplePlayer(t);return}
-  if(t.intro&&mode!=='intro'){startPreview('intro');return}
-  stop();
-  if(t.live){
-   const a=document.createElement('a');a.href=t.live;a.target='_blank';a.rel='noreferrer';a.textContent='アラフェスの「Rain」をYouTubeで聴く ↗';
-   setIssue('ここでは再生できません。');$('#error').append(a);
-  }else setIssue('ここでは再生できません。原曲のリンクから聴けます。');
- };
- music.classList.add('listening');screen.hidden=false;armed=true;selectionState();
- const player=document.createElement('div');$('#broadcast').replaceChildren(player);
- const mount=()=>{
-  if(n!==session||!armed)return;
-  clearTimeout(ytTimer);
-  // A music video may have a pre-roll before the first playback event.
-  ytTimer=setTimeout(fail,!clip.start?60000:mode==='preferred'?5500:12000);
-  video=new YT.Player(player,{width:'100%',height:'100%',videoId:clip.video,playerVars:{
-    start:clip.start,end:clip.end,playsinline:1,autoplay:1,rel:0,origin:location.origin,controls:1
-   },events:{
-    onReady:e=>{if(session!==n)return;e.target.setVolume(42);e.target.playVideo()},
-    onAutoplayBlocked:()=>{if(session!==n)return;clearTimeout(ytTimer);loading=false;selectionState();setIssue('画面の再生ボタンを押すと試聴できます。')},
-    onStateChange:e=>{if(session!==n)return;
-     if(e.data===1){clearTimeout(ytTimer);loading=false;playing=true;setIssue(mode==='intro'?'途中から再生できなかったので、冒頭から流しています。':'');selectionState()}
-     if(e.data===2){clearTimeout(ytTimer);loading=false;playing=false;selectionState()}
-     if(e.data===0){stop()}
-    },
-    onError:fail
-   }});
- };
- if(window.YT&&YT.Player)mount();
- else{
-  window.onYouTubeIframeAPIReady=mount;
-  if(!ytRequested){ytRequested=true;const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';tag.onerror=()=>{ytRequested=false;fail()};document.head.append(tag)}
-  ytTimer=setTimeout(()=>{if(session===n){ytRequested=false;fail()}},7000);
- }
-}
-function togglePreview(){
- if(!armed){startPreview();return}
- if(loading||!video?.playVideo){stop();return}
- if(playing)video.pauseVideo();else video.playVideo();
-}
-function select(i,autoplay=false){
- stop();index=(i+tracks.length)%tracks.length;const t=tracks[index];
- sleeves.forEach((btn,n)=>{
-  const slot=(n-index+tracks.length)%tracks.length, pos=slot>tracks.length/2?slot-tracks.length:slot;
-  btn.dataset.slot=String(pos);btn.tabIndex=Math.abs(pos)>1?-1:0;btn.setAttribute('aria-label',tracks[n].title+'を選ぶ');
-  rack.children[n].setAttribute('aria-current',String(index===n));
- });
- $('#artist').textContent=t.artist+'　/　'+t.album;
- $('#track').textContent=t.title;$('#listen').href=t.song;$('#official').href=t.official;
- $('#listen').textContent=['原曲 1:03 から','原曲 2:14 から','原曲を聴く','原曲 2:44 から','原曲 1:00 から'][index];
- $('#screen').dataset.source=t.caption;
- syncPeek();selectionState();if(autoplay)startPreview();
-}
-select(0);fetchJackets();
-$('.prev').onclick=()=>select(index-1,true);$('.next').onclick=()=>select(index+1,true);playBtn.onclick=togglePreview;
-function peek(){
- if(touch.matches||modal.open||vp.clientWidth<room.clientWidth-2||innerHeight<535)return;
- clearTimeout(leaving);hovering=true;
- const r=spot.getBoundingClientRect();
- glimpse.style.left=r.left+r.width/2+'px';glimpse.style.top=r.top+Math.min(50,r.height/5)+'px';
- glimpse.classList.add('visible');spot.querySelector('.rising').style.opacity='0';
-}
-function hidePeek(instant=false){
- clearTimeout(hoverTimer);clearTimeout(leaving);
- const end=()=>{hovering=false;glimpse.classList.remove('visible');spot.querySelector('.rising').style.opacity=''};
- if(instant)end();else leaving=setTimeout(end,150);
-}
-spot.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse')return;clearTimeout(leaving);if(!hovering)hoverTimer=setTimeout(peek,480)});
-spot.addEventListener('pointerleave',()=>hidePeek());glimpse.addEventListener('pointerenter',()=>clearTimeout(leaving));
-glimpse.addEventListener('pointerleave',()=>hidePeek());
-glimpse.onclick=()=>openPage('music',spot,true);
-window.addEventListener('resize',()=>hidePeek(true));
 
+const box=makeRecordBox({getOpen:()=>modal.open&&current==='music',fx:action=>{if(sound)window.sleeveSound(context,action)},openPage});
+room.addEventListener('breezechime',()=>{room.classList.add('gust');setTimeout(()=>room.classList.remove('gust'),1950);if(sound&&!modal.open&&!document.hidden)ring()});
+const {hidePeek}=box;
 const pieces=[
  {name:'Our Stars',nameJP:'アワースターズ',base:'our-stars',shots:[4,2,1,5,3],info:'ふたりの星が引き合ったり、反発したり。ひとりでは越えられない谷も、ふたりなら渡れます。'},
  {name:'カベトリス',base:'kabetoris',shots:[1,4,3,2],portrait:true,info:'壁が迫ってくる前に、落ちてくるブロックを回して積んで、穴を通れる形に。'}
@@ -329,7 +178,7 @@ function showWorks(returning=false){gal.hidden=true;works.hidden=false;if(return
 $('#shelf').onclick=()=>showWorks(true);
 $('#gallery .prev').onclick=()=>showShot(shot-1);$('#gallery .next').onclick=()=>showShot(shot+1);
 let swipe;
-for(const stage of [$('#crate'),$('.screen-art')]){
+for(const stage of [$('.screen-art')]){
  stage.addEventListener('pointerdown',e=>{if(e.target.closest('.skip'))return;swipe=[e.clientX,e.clientY]});
  stage.addEventListener('pointercancel',()=>swipe=null);
 }
@@ -337,32 +186,32 @@ window.addEventListener('pointerup',e=>{
  if(!swipe)return;
  const dx=e.clientX-swipe[0],dy=e.clientY-swipe[1];swipe=null;
  if(Math.abs(dx)<36||Math.abs(dx)<=Math.abs(dy)*1.4)return;
- swipedAt=Date.now();const step=dx<0?1:-1;
- if(current==='music')select(index+step,true);
+ const step=dx<0?1:-1;
+
  if(current==='game'&&!gal.hidden)showShot(shot+step);
 });
 function openPage(name,trigger,autoplay=false){
  current=name;hidePeek(true);if(!modal.open)lastControl=trigger;
- stop();
+ box.stop();
  if(name==='game')showWorks();
  $$('.page').forEach(el=>el.hidden=el.id!==name);
  paintIcon($('#panel-icon'),labels[name][0]);$('#panel-name').textContent=labels[name][1];modal.dataset.section=name;
  if(!modal.open)modal.showModal();modal.scrollTop=0;$('.close').focus({preventScroll:true});
- if(name==='music')select(index,autoplay);
+ if(name==='music')box.open(trigger?.dataset?.disc,autoplay);
  else{tone(660,.12,.028);tone(880,.21,.02,.075)}
 }
 $$('[data-open]').forEach(b=>b.onclick=()=>openPage(b.dataset.open,b));
-$$('[data-disc]').forEach(b=>b.onclick=()=>{index=Number(b.dataset.disc);openPage('music',b,true)});
+$$('[data-disc]').forEach(b=>b.onclick=()=>{openPage('music',b,true)});
 $('.close').onclick=()=>modal.close();modal.addEventListener('click',e=>{if(e.target===modal||e.target.id==='sheet')modal.close()});
-modal.addEventListener('close',()=>{current='';stop();if(lastControl)lastControl.focus({preventScroll:true})});
-modal.addEventListener('cancel',e=>{if(current==='game'&&!gal.hidden){e.preventDefault();showWorks(true)}else if(current==='music'&&armed){e.preventDefault();stop()}});
+modal.addEventListener('close',()=>{if(current==='music')box.close();current='';if(lastControl)lastControl.focus({preventScroll:true})});
+modal.addEventListener('cancel',e=>{if(current==='game'&&!gal.hidden){e.preventDefault();showWorks(true)}});
 window.addEventListener('keydown',e=>{
  if(!modal.open||e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
   const delta=e.key==='ArrowLeft'?-1:1;
-  if(current==='music'){e.preventDefault();select(index+delta,true)}
+  if(current==='music'){e.preventDefault();box.turn(delta,true)}
   else if(current==='game'&&!gal.hidden){e.preventDefault();showShot(shot+delta)}
- }else if(e.code==='Space'&&current==='music'&&e.target===$('.close')){e.preventDefault();togglePreview()}
+ }else if(e.code==='Space'&&current==='music'&&e.target===$('.close')){e.preventDefault();box.toggle()}
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden){hidePeek(true);if(playing)video?.pauseVideo?.()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hidePeek(true);box.stop()}});
 })();
