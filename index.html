@@ -11,11 +11,17 @@
 <link rel="preload" href="assets/DotGothic16-Regular.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="summer.css">
+<link rel="stylesheet" href="room3.css">
 <script defer src="records.js"></script>
 <script defer src="assets/dog/dog.js"></script>
 <script defer src="icons.js"></script>
 <script defer src="sky.js"></script>
+<script defer src="case.js"></script>
+<script defer src="flip.js"></script>
+<script defer src="wall.js"></script>
+<script defer src="paper.js"></script>
 <script defer src="room.js"></script>
+<script defer src="breeze.js"></script>
 </head>
 <body>
 <main id="home">
@@ -25,14 +31,15 @@
       <img class="moment" src="assets/evening.webp" alt="" draggable="false">
       <img class="moment" src="assets/night.webp" alt="" draggable="false">
       <button id="open-sky" aria-label="窓の景色を変える"></button>
-      <button class="poster p-left" aria-label="嵐のポスターから Step and Go を聴く" data-disc="2"><img src="assets/arashi.webp" alt="嵐 5×20"></button>
+      <div id="plaster" aria-hidden="true"></div>
+      <button class="poster p-left" aria-label="嵐のポスターから Step and Go を聴く" data-disc="2"><img src="assets/arashi.webp" alt="嵐　A・RA・SHI"></button>
       <button class="poster p-right" aria-label="amazarashi のポスターから 君はまだ夏を知らない を聴く" data-disc="0"><img src="assets/amazarashi.webp" alt="amazarashi Live Tour 2025"></button>
       <canvas id="light" width="836" height="470" aria-hidden="true"></canvas>
       <div id="crt"></div>
       <button class="secret" id="guitar" aria-label="ギターを弾く"></button>
       <button class="secret" id="chime" aria-label="風鈴を鳴らす"></button>
       <button class="secret" id="soda" aria-label="メロンソーダを飲む"></button>
-      <button class="spot music" data-open="music" aria-label="レコード棚を開く" aria-haspopup="dialog">
+      <button class="spot music" data-open="music" aria-label="レコード箱を開く" aria-haspopup="dialog">
         <span class="rising"><span class="tag"><i data-icon="vinyl"></i><span>レコード</span></span></span>
       </button>
       <button class="spot note" data-open="study" aria-label="研究ノートを開く" aria-haspopup="dialog">
@@ -68,20 +75,22 @@
       <button class="chunk close" aria-label="部屋に戻る" title="閉じる（Esc）" autofocus><i data-icon="close"></i></button>
     </div>
     <section class="page" id="music" hidden>
-      <div id="crate" aria-label="レコードを選ぶ">
-        <div id="sleeves"></div>
-        <div id="screen" hidden><div id="broadcast"></div></div>
+      <div id="crate" aria-label="レコード箱" aria-describedby="crate-hint">
+        <div class="case-body">
+          <canvas id="case-back" width="380" height="330" aria-hidden="true"></canvas>
+          <div id="sleeves"></div>
+          <canvas id="case-front" width="380" height="330" aria-hidden="true"></canvas>
+          <div id="plaque" aria-live="polite">
+            <div id="artist"></div><h3 id="track"><a id="listen" target="_blank" rel="noreferrer"></a></h3>
+          </div>
+          <div id="sample" hidden></div>
+          <canvas id="case-lid" width="380" height="330" aria-hidden="true"></canvas>
+        </div>
         <button class="skip prev" aria-label="前のレコード"><i data-icon="prev"></i></button>
         <button class="skip next" aria-label="次のレコード"><i data-icon="next"></i></button>
+        <p id="crate-hint" class="sr">ホイール、スワイプ、矢印キーでめくれます。ジャケットにカーソルを合わせるか、タップすると試聴できます。</p>
+        <p id="error" role="status" hidden></p>
       </div>
-      <div class="info" aria-live="polite"><div id="artist"></div><h3 id="track"></h3></div>
-      <div class="record-actions">
-        <button id="play" class="chunk"><i data-icon="play"></i><span>30秒聴く</span></button>
-        <a id="official" target="_blank" rel="noreferrer">公式サイト</a>
-        <a id="listen" target="_blank" rel="noreferrer">原曲を聴く</a>
-      </div>
-      <p role="status" id="error" hidden></p>
-      <div id="singles" aria-label="ジャケット一覧"></div>
     </section>
     <section class="page" id="game" hidden>
       <div id="works"></div>
@@ -100,11 +109,11 @@
       </div>
     </article>
     <article class="page details" id="about" hidden>
-      <div class="postcard"><span class="post-dog"></span><span class="postheart" data-icon="heart"></span></div>
+      <button type="button" class="postcard" aria-label="イラストを切り替える" title="イラストを切り替える"><span class="post-dog"></span><span class="postheart" data-icon="heart"></span></button>
       <div class="copy"><h3>Bukei</h3>
         <p>ブケイです。ゲームをするのと、ライブに行くのが好きです。</p>
         <p>バスケも好きで、冬はよくスノーボードに行きます。</p>
-        <p>レコード棚には、好きなアーティストの曲を１曲ずつ並べました。</p>
+        <p>レコード箱には、好きなアーティストの曲を１曲ずつ並べました。</p>
         <button class="chunk link" data-open="music"><i data-icon="vinyl"></i>レコードを選ぶ</button>
       </div>
     </article>
