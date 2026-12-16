@@ -236,7 +236,8 @@ function startPreview(mode='preferred'){
  const mount=()=>{
   if(n!==session||!armed)return;
   clearTimeout(ytTimer);
-  ytTimer=setTimeout(fail,clip.start&&mode==='preferred'?4200:7500);
+  // A music video may have a pre-roll before the first playback event.
+  ytTimer=setTimeout(fail,!clip.start?60000:mode==='preferred'?5500:12000);
   video=new YT.Player(player,{width:'100%',height:'100%',videoId:clip.video,playerVars:{
     start:clip.start,end:clip.end,playsinline:1,autoplay:1,rel:0,origin:location.origin,controls:1
    },events:{
