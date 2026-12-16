@@ -18,8 +18,8 @@
 #about .postcard:hover{transform:rotate(-1deg) translateY(-3px)}
 #about .postcard canvas{image-rendering:auto}
 #about .postcard .postheart{pointer-events:none}
-html,body{cursor:url("assets/arrow.svg") 3 2,auto}
-button,a,.glimpse.visible,#dog-lane button{cursor:url("assets/hand.svg") 9 2,pointer!important}
+html,body{cursor:url("../arrow.svg") 3 2,auto}
+button,a,.glimpse.visible,#dog-lane button{cursor:url("../hand.svg") 9 2,pointer!important}
 /* The record box owns no permanent player chrome. */
 .sr,#panel[data-section=music] .toolbar h2{position:absolute!important;width:1px!important;height:1px!important;clip-path:inset(50%);white-space:nowrap;overflow:hidden}
 #panel[data-section=music]::backdrop{background:radial-gradient(ellipse at 50% 45%,#1a14345e,#151124bd 82%);backdrop-filter:blur(6px) saturate(.78)}
