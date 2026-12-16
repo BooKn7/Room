@@ -5,7 +5,7 @@ window.tracks = [
     "album": "永遠市",
     "cover": "d-NVCMnaQnc",
     "song": "https://www.youtube.com/watch?v=d-NVCMnaQnc&t=63s",
-    "preview": "3AMgLL8OEV7Vy6sYWbNw8e"
+    "clip": "assets/previews/amazarashi.mp3"
   },
   {
     "artist": "Bialystocks",
@@ -13,7 +13,7 @@ window.tracks = [
     "album": "Nevermore",
     "cover": "SgaM9m2_jCo",
     "song": "https://www.youtube.com/watch?v=SgaM9m2_jCo&t=134s",
-    "preview": "25McpBGoKrqT8zRgBAoLwU"
+    "clip": "assets/previews/nevermore.mp3"
   },
   {
     "artist": "嵐",
@@ -36,7 +36,7 @@ window.tracks = [
     "title": "ないものねだり",
     "album": "僕がCDを出したら",
     "cover": "cj3Q_bh_UTQ",
-    "song": "https://www.youtube.com/watch?v=cj3Q_bh_UTQ&t=60s",
-    "preview": "1dsh4buvcBs2u7YtHy29c7"
+    "song": "https://www.youtube.com/watch?v=UgS7vgquBvo&t=211s",
+    "clip": "assets/previews/naimononedari.mp3"
   }
 ];
