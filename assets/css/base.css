@@ -1,5 +1,5 @@
-@font-face{font-family:Dot;src:url("assets/DotGothic16-Regular.ttf") format("truetype");font-display:swap}
-@font-face{font-family:Pix;src:url("assets/PixelifySans.ttf") format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:Dot;src:url("../fonts/DotGothic16-Regular.ttf") format("truetype");font-display:swap}
+@font-face{font-family:Pix;src:url("../fonts/PixelifySans.ttf") format("truetype");font-weight:700;font-display:swap}
 :root{
  --ink:#312236;--paper:#fff8da;--shade:#edbc81;--ui:clamp(16px,1.4vw,24px);
  --cut:polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px));
@@ -87,7 +87,7 @@ dialog[open] #sheet{animation:enter .35s var(--ease)}
 .copy h3{font:700 clamp(39px,4.4vw,65px)/1.1 Pix,monospace;margin:.08em 0 .35em;letter-spacing:-.055em}
 .copy p+p{margin-top:.75em}.copy .byline{color:#87522e;font-size:.94em;font-weight:bold}
 .link{width:max-content;text-decoration:none;font-size:16px;margin-top:1.3em;background:#ffdc76}
-.postcard{aspect-ratio:1.3;background:url(assets/room.webp) center 40%/225% auto;border:12px solid #fffdf2;border-bottom-width:40px;outline:2px solid var(--ink)}
+.postcard{aspect-ratio:1.3;background:url(../room.webp) center 40%/225% auto;border:12px solid #fffdf2;border-bottom-width:40px;outline:2px solid var(--ink)}
 .post-dog{position:absolute;width:65%;aspect-ratio:4/3;image-rendering:pixelated;bottom:0;left:17.5%}
 .postheart{width:12%;position:absolute;right:19%;top:26%;animation:float 3s ease-in-out infinite}
 @media(max-width:940px){.skip{padding:6px;font-size:18px}.copy{line-height:1.7}.details{gap:26px;padding:34px}.toolbar .chunk{font-size:16px}.brand{font-size:31px}}
