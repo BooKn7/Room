@@ -3,7 +3,7 @@ function makeRecordBox({getOpen,fx,openPage}){
  const $=s=>document.querySelector(s), rack=$('#sleeves'), music=$('#music'), crate=$('#crate'), sample=$('#sample');
  const spot=$('.spot.music'),glimpse=$('#glimpse'), reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const pictures=[],surfaces=tracks.map(()=>[]);
- let at=0,token=0,controller,api,stageTimer,previewTimer,leaveTimer,holdTimer,failedTimer,hovering=false,locked=false,freezeUntil=0;
+ let at=0,token=0,controller,api,stageTimer,previewTimer,leaveTimer,failedTimer,hovering=false,locked=false,freezeUntil=0;
  let scroll=0,latest=0,lastWheel=0,swipe=null,ignore=0,hoverTimer,exitTimer;
  const mod=n=>(n+tracks.length)%tracks.length;
  drawRecordCase();
@@ -61,7 +61,7 @@ function makeRecordBox({getOpen,fx,openPage}){
   peekPrint();
  }
  function stop(){
-  ++token;clearTimeout(hoverTimer);clearTimeout(stageTimer);clearTimeout(previewTimer);clearTimeout(leaveTimer);clearTimeout(holdTimer);clearTimeout(failedTimer);
+  ++token;clearTimeout(hoverTimer);clearTimeout(stageTimer);clearTimeout(previewTimer);clearTimeout(leaveTimer);clearTimeout(failedTimer);
   if(controller)try{controller.destroy()}catch{}
   controller=null;sample.replaceChildren();sample.hidden=true;locked=false;
   music.classList.remove('raised','playing','using-frame');cards[at]?.setAttribute('aria-pressed','false');$('#error').hidden=true;
@@ -82,20 +82,28 @@ function makeRecordBox({getOpen,fx,openPage}){
   if(!valid())return;
   function unavailable(){if(!valid())return;stop();$('#error').hidden=false;$('#error').textContent='曲名から原曲を聴けます。';failedTimer=setTimeout(()=>$('#error').hidden=true,3000)}
   if(t.clip){
-   const a=new Audio(t.clip);a.volume=0;
-   let anim;
-   function fade(out){
+   // The files already have their own short fades at musical phrase boundaries.
+   const a=new Audio(t.clip);a.volume=.82;a.preload='auto';a.playsInline=true;
+   function release(){a.pause();a.removeAttribute('src');a.load()}
+   controller={destroy(){
+    a.onended=a.onerror=a.onplaying=a.onpause=null;
+    if(document.hidden||!getOpen()||a.ended||a.paused){release();return}
     const start=performance.now(),v=a.volume;
-    cancelAnimationFrame(anim);
-    const step=time=>{
-     const f=Math.min(1,(time-start)/(out?170:380));
-     a.volume=v+((out?0:.74)-v)*f;
-     if(f<1)anim=requestAnimationFrame(step);else if(out){a.pause();a.removeAttribute('src');a.load()}
-    };
-    anim=requestAnimationFrame(step);
-   }
-   controller={destroy(){a.onended=a.onerror=null;fade(true)}};a.onended=()=>{if(valid())stop()};a.onerror=unavailable;
-   a.play().then(()=>{if(valid()){loaded(true);fade(false);holdTimer=setTimeout(stop,30000)}}).catch(unavailable);return
+    const decay=setInterval(()=>{
+     const f=Math.min(1,(performance.now()-start)/150);
+     a.volume=v*(1-f);
+     if(f>=1||document.hidden){clearInterval(decay);release()}
+    },15)
+   }};
+   a.onended=()=>{if(valid())stop()};
+   a.onplaying=()=>{if(valid())loaded(true)};
+   a.onpause=()=>{if(valid())loaded(false)};
+   a.onerror=unavailable;
+   a.play().catch(err=>{
+    if(!valid())return;
+    if(err.name!=='NotAllowedError'){unavailable();return}
+    stop();$('#error').hidden=false;$('#error').textContent='ジャケットをタップすると再生できます。'
+   });return
   }
   // While no local clip has been supplied, use the platform's visible compact player.
   if(location.protocol==='file:'){unavailable();return}
@@ -122,9 +130,10 @@ function makeRecordBox({getOpen,fx,openPage}){
  function preview(pin,delay=230){
   if(!getOpen())return;
   stop();locked=pin;music.classList.add('raised');const n=token;
-  previewTimer=setTimeout(()=>play(tracks[at],n),delay)
+  if(delay===0&&tracks[at].clip)play(tracks[at],n);
+  else previewTimer=setTimeout(()=>play(tracks[at],n),delay)
  }
- function toggle(){if(music.classList.contains('raised'))stop();else preview(true,0)}
+ function toggle(){if(music.classList.contains('raised')){stop();freezeUntil=performance.now()+440}else preview(true,0)}
  function set(i,autoplay=false,pin=false,dir=1){
   const old=at;stop();at=mod(i);
   cards.forEach(b=>b.getAnimations().filter(a=>a.id==='rifle').forEach(a=>a.cancel()));
@@ -151,8 +160,10 @@ function makeRecordBox({getOpen,fx,openPage}){
  function open(i,autoplay){
   stop();at=mod(i==null?at:Number(i));paint();fx('open');music.classList.remove('opening');void crate.offsetWidth;music.classList.add('opening');
   freezeUntil=performance.now()+(reduce.matches?0:550);
+  if(autoplay&&tracks[at].clip)preview(true,0);
   stageTimer=setTimeout(()=>{
    music.classList.remove('opening');
+   if(autoplay&&tracks[at].clip)return;
    if(autoplay)preview(true,0);
    else if(getOpen()&&cards[at].matches(':hover')&&matchMedia('(hover:hover)').matches)preview(false)
   },reduce.matches?24:750);
@@ -205,5 +216,6 @@ function makeRecordBox({getOpen,fx,openPage}){
  };
  spot.onpointerleave=()=>hidePeek();glimpse.onpointerenter=()=>clearTimeout(exitTimer);glimpse.onpointerleave=()=>hidePeek();
  glimpse.onclick=()=>openPage('music',spot,true);window.addEventListener('resize',()=>hidePeek(true));
+ window.addEventListener('pagehide',stop);
  paint();return {open,close,stop,turn,toggle,hidePeek}
 }
