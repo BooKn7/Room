@@ -74,6 +74,9 @@
 #screen:after{content:attr(data-source);display:block;color:#ffda91;font-size:14px;letter-spacing:.09em;padding-top:7px}
 #broadcast{width:100%;aspect-ratio:16/9;min-height:200px;background:#090a13}
 #broadcast iframe{display:block;width:100%;height:100%;min-height:200px;border:none}
+#screen.sample #broadcast,#screen.sample iframe{min-height:0;height:152px;aspect-ratio:auto;background:transparent}
+#screen.sample{padding:6px 6px 10px}
+#screen.sample #broadcast:has(>div){background:repeating-linear-gradient(90deg,#393047 0 4px,transparent 4px 9px) center / 72px 24px no-repeat}
 @keyframes insetScreen{from{opacity:0;translate:0 12px}}
 .listening .album[data-slot="0"]{transform:translateX(calc(-23cqw - 50%)) scale(.8)}
 .listening .album:not([data-slot="0"]){visibility:hidden;opacity:0;pointer-events:none}
@@ -85,7 +88,7 @@
 .record-actions a:hover{color:#ffda83}
 #play{font-size:16px;min-width:133px;background:#ffdf8f}
 #play i{width:1.12em}
-#error{color:#ffd795;margin-top:12px;font-size:14px}
+#error{color:#ffd795;margin-top:12px;font-size:14px}#error a{color:#fff0be;text-underline-offset:3px}
 @media(max-width:940px){
  #screen{right:6%;width:40%;padding:6px}
  .listening .album[data-slot="0"]{transform:translateX(calc(-23cqw - 50%)) scale(.73)}

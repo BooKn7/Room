@@ -133,7 +133,7 @@ function drawPrint(n,el){
 }
 const rack=$('#singles'),spot=$('.spot.music'),glimpse=$('#glimpse'),screen=$('#screen'),playBtn=$('#play');
 const miniDisc=addPrint(0,glimpse.querySelector('.vinyl').appendChild(document.createElement('b')));
-let video=null,session=0,ytReady=false,ytRequested=false,playing=false,armed=false,hoverTimer,leaving,playTimer,swipedAt=0,ytTimer;
+let video=null,session=0,loading=false,ytRequested=false,playing=false,armed=false,hoverTimer,leaving,playTimer,swipedAt=0,ytTimer;
 const sleeves=tracks.map((track,i)=>{
  const btn=document.createElement('button');btn.type='button';btn.className='album';
  btn.innerHTML='<span class="vinyl"><b></b></span><span class="cover"></span>';
@@ -165,53 +165,101 @@ function syncPeek(){
 function selectionState(){
  const t=tracks[index];
  music.classList.toggle('playing',playing);
- const label=playing?'一時停止':armed?'再生':'30秒聴く';
+ const label=loading?'読込中…':playing?'一時停止':armed?'再生':'30秒聴く';
  icon('#play',playing?'pause':'play');$('#play span').textContent=label;playBtn.setAttribute('aria-label',label);
  sleeves[index].setAttribute('aria-label',t.title+'・'+label);
 }
 function stop(){
  session++;clearTimeout(playTimer);clearTimeout(ytTimer);
  if(video){try{video.destroy()}catch{} video=null}
- screen.hidden=true;$('#broadcast').replaceChildren();music.classList.remove('listening');
- armed=false;playing=false;$('#error').hidden=true;selectionState();
+ screen.hidden=true;screen.classList.remove('sample');$('#broadcast').replaceChildren();music.classList.remove('listening');
+ armed=false;playing=false;loading=false;setIssue('');selectionState();
 }
 function setIssue(message){$('#error').textContent=message;$('#error').hidden=!message}
-function startPreview(studio=false){
+// Keep the time link in place if the official player only offers a fixed preview.
+let previewAPI;
+function samplePlayer(t){
+ stop();const n=session;
+ const fallback=()=>{if(n===session)startPreview(t.intro?'intro':'alternate')};
+ armed=true;loading=true;selectionState();
+ music.classList.add('listening');screen.classList.add('sample');screen.dataset.source='試聴版　約30秒';screen.hidden=false;
+ const node=document.createElement('div');$('#broadcast').replaceChildren(node);
+ if(!previewAPI){
+  previewAPI=new Promise((resolve,reject)=>{
+   window.onSpotifyIframeApiReady=resolve;
+   const tag=document.createElement('script');tag.src='https://open.spotify.com/embed/iframe-api/v1';
+   tag.onerror=()=>{previewAPI=null;reject()};document.head.append(tag)
+  })
+ }
+ ytTimer=setTimeout(fallback,8000);
+ previewAPI.then(api=>{
+  if(n!==session)return;
+  api.createController(node,{width:'100%',height:152,uri:'spotify:track:'+t.preview},c=>{
+   if(n!==session){c.destroy();return}
+   video={destroy:()=>c.destroy(),pauseVideo:()=>c.pause(),playVideo:()=>c.resume()};
+   let advanced=false;
+   c.addListener('ready',()=>{
+    if(n!==session)return;
+    clearTimeout(ytTimer);loading=false;selectionState();c.play();
+   });
+   c.addListener('playback_update',e=>{
+    if(n!==session)return;
+    const {position,duration,isPaused,isBuffering}=e.data;
+    if(position>0)advanced=true;
+    if(position>=30000||advanced&&isPaused&&(position===0||duration-position<350)){stop();return}
+    const next=!isPaused&&!isBuffering;
+    if(next!==playing){playing=next;loading=false;selectionState()}
+   });
+  })
+ }).catch(fallback);
+}
+function startPreview(mode='preferred'){
  if(current!=='music')return;
  stop();const n=session;const t=tracks[index];
  if(location.protocol==='file:'){setIssue('試聴は公開ページでご利用ください。原曲のリンクからも聴けます。');return}
- const clip=studio&&t.studio?t.studio:t;
+ const studio=mode==='preferred'&&t.studio;
+ const clip=studio|| (mode==='intro'?{video:t.video,start:0,end:30,caption:'冒頭の30秒'}:t);
+ screen.dataset.source=clip.caption;
+ loading=true;
+ const fail=()=>{
+  if(session!==n)return;
+  if(t.preview&&mode==='preferred'){samplePlayer(t);return}
+  if(t.intro&&mode!=='intro'){startPreview('intro');return}
+  stop();
+  if(t.live){
+   const a=document.createElement('a');a.href=t.live;a.target='_blank';a.rel='noreferrer';a.textContent='アラフェスの「Rain」をYouTubeで聴く ↗';
+   setIssue('ここでは再生できません。');$('#error').append(a);
+  }else setIssue('ここでは再生できません。原曲のリンクから聴けます。');
+ };
  music.classList.add('listening');screen.hidden=false;armed=true;selectionState();
  const player=document.createElement('div');$('#broadcast').replaceChildren(player);
  const mount=()=>{
   if(n!==session||!armed)return;
   clearTimeout(ytTimer);
+  ytTimer=setTimeout(fail,clip.start&&mode==='preferred'?4200:7500);
   video=new YT.Player(player,{width:'100%',height:'100%',videoId:clip.video,playerVars:{
     start:clip.start,end:clip.end,playsinline:1,autoplay:1,rel:0,origin:location.origin,controls:1
    },events:{
     onReady:e=>{if(session!==n)return;e.target.setVolume(42);e.target.playVideo()},
-    onAutoplayBlocked:()=>{if(session===n)setIssue('画面の再生ボタンを押すと試聴できます。')},
+    onAutoplayBlocked:()=>{if(session!==n)return;clearTimeout(ytTimer);loading=false;selectionState();setIssue('画面の再生ボタンを押すと試聴できます。')},
     onStateChange:e=>{if(session!==n)return;
-     if(e.data===1){playing=true;setIssue('');selectionState()}
-     if(e.data===2){playing=false;selectionState()}
+     if(e.data===1){clearTimeout(ytTimer);loading=false;playing=true;setIssue(mode==='intro'?'途中から再生できなかったので、冒頭から流しています。':'');selectionState()}
+     if(e.data===2){clearTimeout(ytTimer);loading=false;playing=false;selectionState()}
      if(e.data===0){stop()}
     },
-    onError:e=>{if(session!==n)return;
-     if(studio&&t.studio){startPreview(false);return}
-     stop();setIssue('この環境では試聴できません。原曲のリンクから聴けます。');
-    }
+    onError:fail
    }});
  };
  if(window.YT&&YT.Player)mount();
  else{
   window.onYouTubeIframeAPIReady=mount;
-  if(!ytRequested){ytRequested=true;const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';tag.onerror=()=>{ytRequested=false;stop();setIssue('原曲のリンクから聴けます。')};document.head.append(tag)}
-  ytTimer=setTimeout(()=>{if(session===n){ytRequested=false;stop();setIssue('試聴を読み込めませんでした。原曲のリンクから聴けます。')}},8500);
+  if(!ytRequested){ytRequested=true;const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';tag.onerror=()=>{ytRequested=false;fail()};document.head.append(tag)}
+  ytTimer=setTimeout(()=>{if(session===n){ytRequested=false;fail()}},7000);
  }
 }
 function togglePreview(){
  if(!armed){startPreview();return}
- if(!video?.playVideo){stop();return}
+ if(loading||!video?.playVideo){stop();return}
  if(playing)video.pauseVideo();else video.playVideo();
 }
 function select(i,autoplay=false){
@@ -223,7 +271,7 @@ function select(i,autoplay=false){
  });
  $('#artist').textContent=t.artist+'　/　'+t.album;
  $('#track').textContent=t.title;$('#listen').href=t.song;$('#official').href=t.official;
- $('#listen').textContent=index===0?'原曲 1:03 から':'原曲を聴く';
+ $('#listen').textContent=['原曲 1:03 から','原曲 2:14 から','原曲を聴く','原曲 2:44 から','原曲 1:00 から'][index];
  $('#screen').dataset.source=t.caption;
  syncPeek();selectionState();if(autoplay)startPreview();
 }
