@@ -4,8 +4,10 @@ window.tracks = [
     "title": "君はまだ夏を知らない",
     "album": "永遠市",
     "cover": "d-NVCMnaQnc",
+    "preview": "3AMgLL8OEV7Vy6sYWbNw8e",
     "official": "https://www.amazarashi.com/eternalcity/",
     "song": "https://www.youtube.com/watch?v=d-NVCMnaQnc&t=63s",
+    "studio": {"video":"d-NVCMnaQnc","start":63,"end":93,"caption":"永遠市　1:03 〜"},
     "video": "kII-yR9GG_o",
     "start": 0,
     "end": 30,
@@ -16,12 +18,14 @@ window.tracks = [
     "title": "Nevermore",
     "album": "Nevermore",
     "cover": "SgaM9m2_jCo",
+    "preview": "25McpBGoKrqT8zRgBAoLwU",
     "official": "https://bialystocks.com/discography/",
     "song": "https://www.youtube.com/watch?v=SgaM9m2_jCo&t=134s",
     "video": "SgaM9m2_jCo",
     "start": 134,
     "end": 164,
-    "caption": "シングル"
+    "caption": "Nevermore　2:14 〜",
+    "intro": true
   },
   {
     "artist": "嵐",
@@ -40,8 +44,11 @@ window.tracks = [
     "title": "Rain",
     "album": "One",
     "cover": "yZ-8arMyGyg",
+    "preview": "3ZC5lwOGhwsdbCedVt2mCd",
     "official": "https://web.storm-labels.co.jp/s/st/discography/JACA-5025",
     "song": "https://www.youtube.com/watch?v=yZ-8arMyGyg&t=164s",
+    "studio": {"video":"yZ-8arMyGyg","start":164,"end":194,"caption":"One　2:44 〜"},
+    "live": "https://www.youtube.com/watch?v=xIiiGJNlnaI&t=4477s",
     "video": "xIiiGJNlnaI",
     "start": 4477,
     "end": 4507,
@@ -52,11 +59,13 @@ window.tracks = [
     "title": "ないものねだり",
     "album": "僕がCDを出したら",
     "cover": "cj3Q_bh_UTQ",
+    "preview": "1dsh4buvcBs2u7YtHy29c7",
     "official": "https://sp.kanaboon.jp/discography/detail/13/",
     "song": "https://www.youtube.com/watch?v=cj3Q_bh_UTQ&t=60s",
     "video": "cj3Q_bh_UTQ",
     "start": 60,
     "end": 90,
-    "caption": "アルバム"
+    "caption": "僕がCDを出したら　1:00 〜",
+    "intro": true
   }
 ];
