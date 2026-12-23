@@ -53,9 +53,9 @@
 #film button:is(:hover,[aria-current="true"]){outline:2px solid #ffdf83;outline-offset:3px;opacity:1}
 #film button[aria-current="true"]{transform:translateY(-4px)}
 .pixel-cover{display:block;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
-.cover canvas{background:#262439}
-.vinyl b{background:#181522}.vinyl canvas{border-radius:50%}
-.sample-sleeve>canvas{position:relative;box-shadow:0 0 0 3px var(--ink)}
+.cover .pixel-cover{background:#262439}
+.vinyl b{background:#181522}.vinyl .pixel-cover{border-radius:50%}
+.sample-sleeve>img{aspect-ratio:1;height:auto}
 .glimpse.visible .vinyl b{animation-play-state:running}
 @media(max-width:940px){
  #gallery{grid-template-columns:1.4fr 1fr;padding:18px}
