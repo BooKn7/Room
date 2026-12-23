@@ -2,11 +2,11 @@
 #plaster{position:absolute;inset:0;z-index:2;pointer-events:none}
 #plaster canvas{position:absolute;left:6.48%;top:15.97%;width:10.74%;height:20.58%;image-rendering:pixelated;pointer-events:none;clip-path:polygon(5% 0,100% 0,100% 21%,99% 28%,99% 54%,100% 64%,100% 100%,0 100%,0 15%,3% 8%)}
 .poster{position:absolute;background:#f5dfb6;box-shadow:0 .17cqw .1cqw #48233270,.1cqw .11cqw #6a3d32;transition:filter 2.2s;isolation:isolate}
-.poster img{display:block;width:100%;height:100%;image-rendering:pixelated;object-fit:cover}
+.poster img{display:block;width:100%;height:100%;image-rendering:auto}
 .poster::before,.poster::after{position:absolute;content:"";z-index:1;top:-.13cqw;width:28%;height:.75cqw;background:repeating-linear-gradient(88deg,#faedbb77 0 2px,#efdfae73 2px 4px),#e4ca94a8;box-shadow:0 .07cqw #96633897,inset 0 .08cqw #fff3bd95;clip-path:polygon(0 0,100% 0,96% 25%,100% 50%,97% 74%,100% 100%,0 100%,3% 68%,0 45%,4% 28%)}
 .poster::before{left:-8%;transform:rotate(-37deg)}.poster::after{right:-8%;transform:rotate(39deg)}
 .poster:hover img,.poster:focus-visible img{filter:brightness(1.13)}
-.p-left{left:7.71%;top:13.4%;width:7.94%;height:22.9%;padding:.17cqw;transform:rotate(-1.3deg)}
+.p-left{left:8.02%;top:12.75%;width:7.12%;height:24.5%;transform:rotate(-1deg)}
 .p-right{left:77.79%;top:14.77%;width:8.29%;height:18.97%;padding:.17cqw;transform:rotate(.55deg)}
 .poster img{transform-origin:50% 0}
 #room.gust .poster img{animation:corner 1.9s ease-in-out}

@@ -14,4 +14,4 @@
 
 窓をクリックすると、昼から夕暮れ、夜へと景色が変わります。
 
-レコードのジャケットと壁のポスターは、この部屋のために描いたイラストです。音楽は[Spotifyの埋め込みプレーヤー](https://bookn7.github.io/Room/music-info.html)で再生されます。
+壁のポスターをクリックすると、嵐とamazarashiの曲を聴けます。音楽は[Spotifyの埋め込みプレーヤー](https://bookn7.github.io/Room/music-info.html)で再生されます。
